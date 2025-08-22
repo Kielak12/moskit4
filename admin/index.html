@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel admina — MoskitoMobil</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .admin-wrap{max-width:1100px;margin:2rem auto;padding:1rem}
+    .tabs{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+    .tabs button{padding:.6rem 1rem;border:1px solid #e5e7eb;border-radius:.75rem;background:#fff;cursor:pointer}
+    .tabs button.is-active{background:#10b981;color:#fff;border-color:#10b981}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:.6rem;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}
+    .muted{color:#6b7280;font-size:.9em}
+    .badge{display:inline-block;padding:.1rem .5rem;border-radius:.5rem;background:#f3f4f6}
+    .scroll-x{overflow:auto}
+  </style>
+</head>
+<body>
+  <div class="admin-wrap">
+    <h1>Panel admina</h1>
+    <p class="muted">Zabezpieczone Basic Auth (login: <code>123</code>, hasło: <code>123</code>). Aby wyjść i zmienić użytkownika, zamknij kartę lub wyczyść dane logowania w przeglądarce.</p>
+    <div class="tabs">
+      <button id="tab-req" class="is-active">Zgłoszenia pomiarów</button>
+      <button id="tab-rev">Opinie</button>
+    </div>
+
+    <section id="sec-req">
+      <div class="scroll-x">
+        <table id="tbl-req">
+          <thead>
+            <tr>
+              <th>ID</th><th>Data</th><th>Imię</th><th>Tel</th><th>E-mail</th><th>Miasto</th><th>Typ</th><th>Szt.</th><th>Preferowany termin</th><th>Uwagi</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sec-rev" style="display:none">
+      <div class="scroll-x">
+        <table id="tbl-rev">
+          <thead>
+            <tr>
+              <th>ID</th><th>Data</th><th>Imię</th><th>Ocena</th><th>Opinia</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  const $$ = (s, r=document)=>r.querySelector(s);
+  const $$$ = (s, r=document)=>Array.from(r.querySelectorAll(s));
+
+  // tabs
+  $$('#tab-req').addEventListener('click', ()=>{
+    $$('#tab-req').classList.add('is-active'); $$('#tab-rev').classList.remove('is-active');
+    $$('#sec-req').style.display='block'; $$('#sec-rev').style.display='none';
+  });
+  $$('#tab-rev').addEventListener('click', ()=>{
+    $$('#tab-rev').classList.add('is-active'); $$('#tab-req').classList.remove('is-active');
+    $$('#sec-rev').style.display='block'; $$('#sec-req').style.display='none';
+  });
+
+  function fmtDate(s){ try{ return new Date(s).toLocaleString(); } catch(_){ return s; }}
+
+  async function loadReq(){
+    const res = await fetch('/api/admin/measurements');
+    const rows = await res.json();
+    const tb = $$('#tbl-req tbody');
+    tb.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td class="muted">${fmtDate(r.created_at)}</td>
+        <td>${r.name}</td>
+        <td><span class="badge">${r.phone||''}</span></td>
+        <td>${r.email||''}</td>
+        <td>${r.city||''}</td>
+        <td>${r.type||''}</td>
+        <td>${r.qty||''}</td>
+        <td>${r.date||''}</td>
+        <td>${(r.notes||'').replace(/</g,'&lt;')}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function loadRev(){
+    const res = await fetch('/api/admin/reviews');
+    const rows = await res.json();
+    const tb = $$('#tbl-rev tbody');
+    tb.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td class="muted">${fmtDate(r.created_at)}</td>
+        <td>${r.name}</td>
+        <td>${r.rating}</td>
+        <td>${(r.content||'').replace(/</g,'&lt;')}</td>
+      </tr>
+    `).join('');
+  }
+
+  loadReq(); loadRev();
+  </script>
+</body>
+</html>
